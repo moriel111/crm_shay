@@ -2,6 +2,13 @@
 import React, { useState } from 'react';
 import { Lead, LeadStatus } from '../types';
 import { STATUS_COLORS, SOURCE_ICONS } from '../constants';
+import { TemperatureBadge } from './TemperatureBadge';
+import { ConversationPanel } from './ConversationPanel';
+
+const TEMP_ORDER: Record<string, number> = { hot: 0, warm: 1, cold: 2 };
+
+// wa.me deep link — opens a WhatsApp chat with the lead's number.
+const waLink = (phone: string) => `https://wa.me/${phone.replace(/[^\d]/g, '')}`;
 
 interface LeadListProps {
   leads: Lead[];
@@ -22,6 +29,7 @@ export const LeadList: React.FC<LeadListProps> = ({
 }) => {
   const [newDepartment, setNewDepartment] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'new' | 'inProgress'>('all');
+  const [tempFilter, setTempFilter] = useState<'all' | 'hot' | 'warm' | 'cold'>('all');
   const [departmentMessage, setDepartmentMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
   const [leadForm, setLeadForm] = useState({
@@ -56,12 +64,26 @@ export const LeadList: React.FC<LeadListProps> = ({
     setNewDepartment('');
   };
 
-  const filteredLeads = leads.filter((lead) => {
-    if (activeFilter === 'all') return true;
-    if (activeFilter === 'new') return lead.status === LeadStatus.NEW;
+  const filteredLeads = leads
+    .filter((lead) => {
+      if (activeFilter === 'new') return lead.status === LeadStatus.NEW;
+      if (activeFilter === 'inProgress')
+        return [LeadStatus.CONTACTED, LeadStatus.QUALIFIED, LeadStatus.PROPOSAL].includes(lead.status);
+      return true;
+    })
+    .filter((lead) => (tempFilter === 'all' ? true : lead.temperature === tempFilter))
+    // Hottest leads first, then by most recent.
+    .sort((a, b) => {
+      const t = (TEMP_ORDER[a.temperature ?? ''] ?? 9) - (TEMP_ORDER[b.temperature ?? ''] ?? 9);
+      if (t !== 0) return t;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
 
-    return [LeadStatus.CONTACTED, LeadStatus.QUALIFIED, LeadStatus.PROPOSAL].includes(lead.status);
-  });
+  const tempCounts = {
+    hot: leads.filter((l) => l.temperature === 'hot').length,
+    warm: leads.filter((l) => l.temperature === 'warm').length,
+    cold: leads.filter((l) => l.temperature === 'cold').length,
+  };
 
   const openLeadEditor = (lead: Lead) => {
     setEditingLead(lead);
@@ -181,6 +203,30 @@ export const LeadList: React.FC<LeadListProps> = ({
         )}
       </div>
 
+      <div className="px-6 py-3 border-b border-slate-100 bg-white flex items-center gap-2">
+        <span className="text-xs font-semibold text-slate-400 ml-1">טמפרטורה:</span>
+        {([
+          { key: 'all', label: 'הכל', count: leads.length, dot: 'bg-slate-300' },
+          { key: 'hot', label: 'חם', count: tempCounts.hot, dot: 'bg-red-500' },
+          { key: 'warm', label: 'חמים', count: tempCounts.warm, dot: 'bg-orange-400' },
+          { key: 'cold', label: 'קר', count: tempCounts.cold, dot: 'bg-sky-400' },
+        ] as const).map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setTempFilter(t.key)}
+            className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border transition-colors ${
+              tempFilter === t.key
+                ? 'bg-slate-800 text-white border-slate-800'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${t.dot}`} />
+            {t.label}
+            <span className={tempFilter === t.key ? 'text-slate-300' : 'text-slate-400'}>{t.count}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="overflow-x-auto">
         <table className="w-full text-right border-collapse">
           <thead>
@@ -202,7 +248,15 @@ export const LeadList: React.FC<LeadListProps> = ({
                     <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-500">
                       {lead.name.charAt(0)}
                     </div>
-                    <span className="font-bold text-slate-800">{lead.name}</span>
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-800">{lead.name}</span>
+                        <TemperatureBadge temperature={lead.temperature} />
+                      </div>
+                      {lead.businessName && (
+                        <span className="text-xs text-slate-400">{lead.businessName}</span>
+                      )}
+                    </div>
                   </div>
                 </td>
                 <td className="px-6 py-4">
@@ -272,14 +326,33 @@ export const LeadList: React.FC<LeadListProps> = ({
     </div>
     {editingLead && (
       <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-        <div className="bg-white w-full max-w-2xl rounded-2xl shadow-xl border border-slate-200">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="text-lg font-bold text-slate-800">כרטיס לקוח</h3>
-            <button onClick={closeLeadEditor} className="text-slate-400 hover:text-slate-700 text-xl leading-none">
-              x
-            </button>
+        <div className="bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-xl border border-slate-200">
+          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+            <div className="flex items-center gap-3 min-w-0">
+              <h3 className="text-lg font-bold text-slate-800 truncate">{editingLead.name}</h3>
+              <TemperatureBadge temperature={editingLead.temperature} />
+              {editingLead.businessName && (
+                <span className="text-sm text-slate-400 truncate">· {editingLead.businessName}</span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {editingLead.phone && (
+                <a
+                  href={waLink(editingLead.phone)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors"
+                >
+                  פתח ב-WhatsApp
+                </a>
+              )}
+              <button onClick={closeLeadEditor} className="text-slate-400 hover:text-slate-700 text-xl leading-none">
+                x
+              </button>
+            </div>
           </div>
-          <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2">
+          <div className="p-6 grid grid-cols-1 gap-4 lg:border-l border-slate-100">
             <input
               value={leadForm.name}
               onChange={(e) => setLeadForm(prev => ({ ...prev, name: e.target.value }))}
@@ -340,7 +413,36 @@ export const LeadList: React.FC<LeadListProps> = ({
               className="border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-200 md:col-span-2 resize-none"
             />
           </div>
-          <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-2">
+          <div className="p-6 bg-slate-50/50 space-y-5">
+            <div>
+              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">פרטים מהבוט</h4>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                <BotField label="תחום עניין" value={editingLead.serviceInterest} />
+                <BotField label="נישה" value={editingLead.niche} />
+                <BotField label="תקציב חודשי" value={editingLead.monthlyBudget} />
+                <BotField label="מטרה" value={editingLead.goal} />
+                <BotField label="KPI" value={editingLead.kpi} />
+                <BotField label="פלטפורמות נוכחיות" value={editingLead.currentPlatforms} />
+                <BotField label="דדליין" value={editingLead.deadline} />
+                <BotField label="מקבל החלטות" value={editingLead.decisionMaker} />
+                <BotField label="חסמים" value={editingLead.obstacles} />
+                <BotField label="אתר" value={editingLead.website} />
+                <BotField label="מדינה" value={editingLead.country} />
+                <BotField label="חלון מוצע לשיחה" value={editingLead.suggestedCallWindow} />
+              </dl>
+              {editingLead.proposeCall && (
+                <div className="mt-3 inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-1.5 rounded-full">
+                  ⭐ הבוט ממליץ לקבוע שיחה{editingLead.suggestedCallWindow ? ` · ${editingLead.suggestedCallWindow}` : ''}
+                </div>
+              )}
+            </div>
+            <div>
+              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">שיחת WhatsApp</h4>
+              <ConversationPanel phone={editingLead.phone} />
+            </div>
+          </div>
+          </div>
+          <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-2 sticky bottom-0 bg-white">
             <button
               onClick={closeLeadEditor}
               className="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 border border-slate-300 hover:bg-slate-50"
@@ -358,5 +460,15 @@ export const LeadList: React.FC<LeadListProps> = ({
       </div>
     )}
     </>
+  );
+};
+
+const BotField: React.FC<{ label: string; value?: string }> = ({ label, value }) => {
+  if (!value) return null;
+  return (
+    <div className="min-w-0">
+      <dt className="text-[11px] text-slate-400 font-medium">{label}</dt>
+      <dd className="text-slate-700 font-medium break-words">{value}</dd>
+    </div>
   );
 };

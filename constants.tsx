@@ -1,12 +1,13 @@
 
 import React from 'react';
-import { 
-  FacebookIcon, 
-  TikTokIcon, 
-  LinkedInIcon, 
-  WordPressIcon, 
-  WixIcon, 
-  HtmlIcon 
+import {
+  WhatsAppIcon,
+  FacebookIcon,
+  TikTokIcon,
+  LinkedInIcon,
+  WordPressIcon,
+  WixIcon,
+  HtmlIcon
 } from './components/Icons';
 
 export const STATUS_COLORS: Record<string, string> = {
@@ -19,19 +20,11 @@ export const STATUS_COLORS: Record<string, string> = {
 };
 
 export const SOURCE_ICONS: Record<string, React.ReactNode> = {
+  'WhatsApp': <WhatsAppIcon className="w-4 h-4 text-green-600" />,
   'Facebook': <FacebookIcon className="w-4 h-4 text-blue-600" />,
   'TikTok': <TikTokIcon className="w-4 h-4 text-slate-900" />,
   'LinkedIn': <LinkedInIcon className="w-4 h-4 text-blue-700" />,
   'WordPress': <WordPressIcon className="w-4 h-4 text-blue-500" />,
   'Wix': <WixIcon className="w-4 h-4 text-slate-800" />,
   'אתר חיצוני': <HtmlIcon className="w-4 h-4 text-emerald-600" />,
-};
-
-export const SOURCE_ICONS_LARGE: Record<string, React.ReactNode> = {
-  'Facebook Ads': <FacebookIcon className="w-8 h-8 text-blue-600" />,
-  'TikTok': <TikTokIcon className="w-8 h-8 text-slate-900" />,
-  'LinkedIn': <LinkedInIcon className="w-8 h-8 text-blue-700" />,
-  'WordPress': <WordPressIcon className="w-8 h-8 text-blue-500" />,
-  'Wix': <WixIcon className="w-8 h-8 text-slate-800" />,
-  'Custom HTML': <HtmlIcon className="w-8 h-8 text-emerald-600" />,
 };

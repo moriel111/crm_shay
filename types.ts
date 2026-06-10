@@ -9,6 +9,7 @@ export enum LeadStatus {
 }
 
 export enum LeadSource {
+  WHATSAPP = 'WhatsApp',
   FACEBOOK = 'Facebook',
   TIKTOK = 'TikTok',
   LINKEDIN = 'LinkedIn',
@@ -28,14 +29,44 @@ export interface Lead {
   createdAt: string;
   note?: string;
   value?: number;
+  // Enriched fields populated for WhatsApp bot leads (from the shared Supabase).
+  businessName?: string;
+  niche?: string;
+  serviceInterest?: string;
+  monthlyBudget?: string;
+  temperature?: 'cold' | 'warm' | 'hot';
+  website?: string;
+  goal?: string;
+  kpi?: string;
+  currentPlatforms?: string;
+  deadline?: string;
+  decisionMaker?: string;
+  obstacles?: string;
+  proposeCall?: boolean;
+  suggestedCallWindow?: string;
+  country?: string;
+  lang?: string;
 }
 
-export interface Integration {
+export interface Message {
   id: string;
-  platform: LeadSource;
-  status: 'connected' | 'disconnected';
-  lastSync?: string;
-  icon: string;
+  phone: string;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt: string;
+}
+
+export interface Meeting {
+  id: string;
+  leadId?: string;
+  leadName: string;
+  leadPhone?: string;
+  title: string;
+  startsAt: string; // ISO
+  endsAt: string;   // ISO
+  notes?: string;
+  status: 'scheduled' | 'done' | 'canceled';
+  createdAt: string;
 }
 
 export interface DashboardStats {
