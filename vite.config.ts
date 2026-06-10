@@ -9,6 +9,12 @@ export default defineConfig(({ mode }) => {
         port: 3000,
         host: '0.0.0.0',
       },
+      // `npm run preview` (used as the Render start command) blocks unknown
+      // hosts by default. Allow Render's domain so the deployed site loads.
+      preview: {
+        host: '0.0.0.0',
+        allowedHosts: ['.onrender.com'],
+      },
       plugins: [react()],
       define: {
         'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
