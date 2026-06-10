@@ -29,7 +29,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
       {/* Sidebar */}
       <aside className="w-64 bg-slate-900 text-white flex flex-col hidden md:flex">
         <div className="p-6">
-          <h1 className="text-2xl font-bold tracking-tight text-blue-400">OmniLead CRM</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-blue-400">ctr media crm</h1>
           <p className="text-xs text-slate-400 mt-1">ניהול לידים חכם</p>
         </div>
         
