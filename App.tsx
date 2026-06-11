@@ -7,7 +7,7 @@ import { Pipeline } from './components/Pipeline';
 import { Calendar } from './components/Calendar';
 import { Lead, LeadStatus } from './types';
 import { isSupabaseConfigured } from './lib/supabase';
-import { fetchLeads, persistLeadUpdate, subscribeToLeads } from './lib/leads';
+import { fetchLeads, persistLeadUpdate, subscribeToLeads, hardDeleteLead } from './lib/leads';
 import { MOCK_LEADS } from './lib/mockData';
 
 export default function App() {
@@ -46,6 +46,12 @@ export default function App() {
     persistLeadUpdate(leadId, updates);
   };
 
+  // Permanent removal — drops the row from Supabase and from local state.
+  const permanentlyDeleteLead = (leadId: string) => {
+    setLeads(prev => prev.filter(l => l.id !== leadId));
+    hardDeleteLead(leadId);
+  };
+
   const addDepartment = (department: string) => {
     const cleanDepartment = department.trim();
     if (!cleanDepartment) return;
@@ -67,6 +73,7 @@ export default function App() {
           onUpdateDepartment={updateLeadDepartment}
           onAddDepartment={addDepartment}
           onUpdateLeadDetails={updateLeadDetails}
+          onPermanentDelete={permanentlyDeleteLead}
         />
       )}
       {activeTab === 'pipeline' && <Pipeline leads={leads} onUpdateStatus={updateLeadStatus} />}

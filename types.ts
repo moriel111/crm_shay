@@ -29,6 +29,7 @@ export interface Lead {
   createdAt: string;
   note?: string;
   value?: number;
+  deleted?: boolean; // soft-delete flag (crm_deleted) — hidden from main lists
   // Enriched fields populated for WhatsApp bot leads (from the shared Supabase).
   businessName?: string;
   niche?: string;

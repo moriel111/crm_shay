@@ -32,6 +32,7 @@ interface LeadRow {
   crm_value: number | null;
   crm_note: string | null;
   crm_email: string | null;
+  crm_deleted: boolean | null;
 }
 
 // The bot tracks lead *temperature*; the CRM tracks a sales *pipeline stage*.
@@ -75,6 +76,7 @@ export function rowToLead(row: LeadRow): Lead {
       (row.lead_status ? TEMP_TO_STATUS[row.lead_status] : undefined) ||
       LeadStatus.NEW,
     department: row.crm_department ?? '',
+    deleted: row.crm_deleted ?? false,
     createdAt: row.created_at,
     note: row.crm_note ?? composeNote(row),
     value: row.crm_value ?? parseBudget(row.monthly_budget),
@@ -145,9 +147,17 @@ export async function persistLeadUpdate(
   if (updates.note !== undefined) row.crm_note = updates.note;
   if (updates.email !== undefined) row.crm_email = updates.email;
   if (updates.name !== undefined) row.name = updates.name;
+  if (updates.deleted !== undefined) row.crm_deleted = updates.deleted;
 
   const { error } = await supabase.from('leads').update(row).eq('id', id);
   if (error) console.error('[leads] update error:', error.message);
+}
+
+// Permanently remove a lead row from the database (used from the "deleted" tab).
+export async function hardDeleteLead(id: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from('leads').delete().eq('id', id);
+  if (error) console.error('[leads] hard delete error:', error.message);
 }
 
 // Live updates: re-runs `onChange` whenever the bot writes a new/updated lead.

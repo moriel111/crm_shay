@@ -17,6 +17,7 @@ interface LeadListProps {
   onUpdateDepartment: (id: string, department: string) => void;
   onAddDepartment: (department: string) => void;
   onUpdateLeadDetails: (id: string, updates: Partial<Lead>) => void;
+  onPermanentDelete: (id: string) => void;
 }
 
 export const LeadList: React.FC<LeadListProps> = ({
@@ -25,10 +26,11 @@ export const LeadList: React.FC<LeadListProps> = ({
   onUpdateStatus,
   onUpdateDepartment,
   onAddDepartment,
-  onUpdateLeadDetails
+  onUpdateLeadDetails,
+  onPermanentDelete
 }) => {
   const [newDepartment, setNewDepartment] = useState('');
-  const [activeFilter, setActiveFilter] = useState<'all' | 'new' | 'inProgress'>('all');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'new' | 'inProgress' | 'deleted'>('all');
   const [tempFilter, setTempFilter] = useState<'all' | 'hot' | 'warm' | 'cold'>('all');
   const [departmentMessage, setDepartmentMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
@@ -66,6 +68,9 @@ export const LeadList: React.FC<LeadListProps> = ({
 
   const filteredLeads = leads
     .filter((lead) => {
+      // The "deleted" tab shows only soft-deleted leads; every other tab hides them.
+      if (activeFilter === 'deleted') return lead.deleted;
+      if (lead.deleted) return false;
       if (activeFilter === 'new') return lead.status === LeadStatus.NEW;
       if (activeFilter === 'inProgress')
         return [LeadStatus.CONTACTED, LeadStatus.QUALIFIED, LeadStatus.PROPOSAL].includes(lead.status);
@@ -79,10 +84,26 @@ export const LeadList: React.FC<LeadListProps> = ({
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
 
+  const activeLeads = leads.filter((l) => !l.deleted);
   const tempCounts = {
-    hot: leads.filter((l) => l.temperature === 'hot').length,
-    warm: leads.filter((l) => l.temperature === 'warm').length,
-    cold: leads.filter((l) => l.temperature === 'cold').length,
+    hot: activeLeads.filter((l) => l.temperature === 'hot').length,
+    warm: activeLeads.filter((l) => l.temperature === 'warm').length,
+    cold: activeLeads.filter((l) => l.temperature === 'cold').length,
+  };
+  const deletedCount = leads.filter((l) => l.deleted).length;
+
+  const handleDeleteLead = (lead: Lead) => {
+    if (window.confirm(`למחוק את "${lead.name}"? תוכל לשחזר אותו מטאב "נמחקו".`)) {
+      onUpdateLeadDetails(lead.id, { deleted: true });
+    }
+  };
+
+  const handleRestoreLead = (lead: Lead) => onUpdateLeadDetails(lead.id, { deleted: false });
+
+  const handlePermanentDelete = (lead: Lead) => {
+    if (window.confirm(`למחוק לצמיתות את "${lead.name}"? פעולה זו בלתי הפיכה.`)) {
+      onPermanentDelete(lead.id);
+    }
   };
 
   const openLeadEditor = (lead: Lead) => {
@@ -157,6 +178,19 @@ export const LeadList: React.FC<LeadListProps> = ({
             }`}
           >
             בטיפול
+          </button>
+          <button
+            onClick={() => setActiveFilter('deleted')}
+            className={`text-sm font-medium pb-1 border-b-2 transition-colors flex items-center gap-1.5 ${
+              activeFilter === 'deleted'
+                ? 'text-red-600 border-red-600'
+                : 'text-slate-400 border-transparent hover:text-slate-600'
+            }`}
+          >
+            נמחקו
+            {deletedCount > 0 && (
+              <span className="text-[10px] font-bold bg-slate-200 text-slate-600 px-1.5 rounded-full">{deletedCount}</span>
+            )}
           </button>
         </div>
         <div className="flex items-center gap-2">
@@ -299,17 +333,41 @@ export const LeadList: React.FC<LeadListProps> = ({
                   {new Date(lead.createdAt).toLocaleDateString('he-IL')}
                 </td>
                 <td className="px-6 py-4">
-                  <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                      onClick={() => openLeadEditor(lead)}
-                      className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded"
-                    >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                    </button>
-                    <button className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded">
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                    </button>
-                  </div>
+                  {lead.deleted ? (
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleRestoreLead(lead)}
+                        title="שחזר"
+                        className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                      </button>
+                      <button
+                        onClick={() => handlePermanentDelete(lead)}
+                        title="מחק לצמיתות"
+                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button
+                        onClick={() => openLeadEditor(lead)}
+                        title="עריכה"
+                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                      </button>
+                      <button
+                        onClick={() => handleDeleteLead(lead)}
+                        title="מחיקה"
+                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                      </button>
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}

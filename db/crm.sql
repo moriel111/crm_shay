@@ -10,6 +10,7 @@ alter table leads add column if not exists crm_department text;
 alter table leads add column if not exists crm_value      numeric;
 alter table leads add column if not exists crm_note       text;
 alter table leads add column if not exists crm_email      text;
+alter table leads add column if not exists crm_deleted    boolean default false;
 
 -- 2) Row Level Security — authenticated users only.
 alter table leads enable row level security;
