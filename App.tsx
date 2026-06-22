@@ -9,13 +9,15 @@ import { Lead, LeadStatus } from './types';
 import { isSupabaseConfigured } from './lib/supabase';
 import { fetchLeads, persistLeadUpdate, subscribeToLeads, hardDeleteLead } from './lib/leads';
 import { MOCK_LEADS } from './lib/mockData';
+import { INSURANCE_LINES } from './constants';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'leads' | 'pipeline' | 'calendar'>('dashboard');
   // When Supabase is wired up we start empty and load real leads; otherwise we
   // fall back to local mock data so the UI still works in dev.
   const [leads, setLeads] = useState<Lead[]>(isSupabaseConfigured ? [] : MOCK_LEADS);
-  const [departments, setDepartments] = useState<string[]>(['PPC', 'פיתוח AI', 'מכירות', 'שירות לקוחות']);
+  // "department" is repurposed as the insurance line (סוג ביטוח) in this CRM.
+  const [departments, setDepartments] = useState<string[]>(INSURANCE_LINES);
 
   const loadLeads = useCallback(() => {
     if (!isSupabaseConfigured) return;

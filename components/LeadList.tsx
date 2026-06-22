@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { Lead, LeadStatus } from '../types';
-import { STATUS_COLORS, SOURCE_ICONS } from '../constants';
+import { STATUS_COLORS, SOURCE_ICONS, insuranceTypeLabel } from '../constants';
 import { TemperatureBadge } from './TemperatureBadge';
 import { ConversationPanel } from './ConversationPanel';
 
@@ -9,6 +9,10 @@ const TEMP_ORDER: Record<string, number> = { hot: 0, warm: 1, cold: 2 };
 
 // wa.me deep link — opens a WhatsApp chat with the lead's number.
 const waLink = (phone: string) => `https://wa.me/${phone.replace(/[^\d]/g, '')}`;
+
+// Human-readable callback window from the bot's preferred days + time range.
+const callbackWindow = (lead: Lead) =>
+  [lead.preferredCallbackDays, lead.preferredCallbackTime].filter(Boolean).join(' ');
 
 interface LeadListProps {
   leads: Lead[];
@@ -48,7 +52,7 @@ export const LeadList: React.FC<LeadListProps> = ({
   const handleAddDepartment = () => {
     const cleanDepartment = newDepartment.trim();
     if (!cleanDepartment) {
-      setDepartmentMessage({ text: 'צריך להקליד שם מחלקה לפני ההוספה', type: 'error' });
+      setDepartmentMessage({ text: 'צריך להקליד שם סוג ביטוח לפני ההוספה', type: 'error' });
       return;
     }
 
@@ -57,12 +61,12 @@ export const LeadList: React.FC<LeadListProps> = ({
     );
 
     if (alreadyExists) {
-      setDepartmentMessage({ text: 'המחלקה כבר קיימת במערכת', type: 'error' });
+      setDepartmentMessage({ text: 'סוג הביטוח כבר קיים במערכת', type: 'error' });
       return;
     }
 
     onAddDepartment(cleanDepartment);
-    setDepartmentMessage({ text: `המחלקה "${cleanDepartment}" נוספה בהצלחה`, type: 'success' });
+    setDepartmentMessage({ text: `סוג הביטוח "${cleanDepartment}" נוסף בהצלחה`, type: 'success' });
     setNewDepartment('');
   };
 
@@ -204,14 +208,14 @@ export const LeadList: React.FC<LeadListProps> = ({
                 handleAddDepartment();
               }
             }}
-            placeholder="הוסף מחלקה חדשה"
+            placeholder="הוסף סוג ביטוח"
             className="border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-200"
           />
           <button
             onClick={handleAddDepartment}
             className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 transition-colors flex items-center gap-2"
           >
-            <span>+</span> הוסף מחלקה
+            <span>+</span> הוסף סוג ביטוח
           </button>
         </div>
       </div>
@@ -267,7 +271,7 @@ export const LeadList: React.FC<LeadListProps> = ({
             <tr className="text-slate-400 text-sm uppercase tracking-wider border-b border-slate-100">
               <th className="px-6 py-4 font-semibold">שם מלא</th>
               <th className="px-6 py-4 font-semibold">פרטי קשר</th>
-              <th className="px-6 py-4 font-semibold">מחלקה</th>
+              <th className="px-6 py-4 font-semibold">סוג ביטוח</th>
               <th className="px-6 py-4 font-semibold">מקור</th>
               <th className="px-6 py-4 font-semibold">סטטוס</th>
               <th className="px-6 py-4 font-semibold">תאריך הצטרפות</th>
@@ -287,8 +291,8 @@ export const LeadList: React.FC<LeadListProps> = ({
                         <span className="font-bold text-slate-800">{lead.name}</span>
                         <TemperatureBadge temperature={lead.temperature} />
                       </div>
-                      {lead.businessName && (
-                        <span className="text-xs text-slate-400">{lead.businessName}</span>
+                      {insuranceTypeLabel(lead.insuranceType) && (
+                        <span className="text-xs text-slate-400">{insuranceTypeLabel(lead.insuranceType)}</span>
                       )}
                     </div>
                   </div>
@@ -389,8 +393,8 @@ export const LeadList: React.FC<LeadListProps> = ({
             <div className="flex items-center gap-3 min-w-0">
               <h3 className="text-lg font-bold text-slate-800 truncate">{editingLead.name}</h3>
               <TemperatureBadge temperature={editingLead.temperature} />
-              {editingLead.businessName && (
-                <span className="text-sm text-slate-400 truncate">· {editingLead.businessName}</span>
+              {insuranceTypeLabel(editingLead.insuranceType) && (
+                <span className="text-sm text-slate-400 truncate">· {insuranceTypeLabel(editingLead.insuranceType)}</span>
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -475,22 +479,27 @@ export const LeadList: React.FC<LeadListProps> = ({
             <div>
               <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">פרטים מהבוט</h4>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                <BotField label="תחום עניין" value={editingLead.serviceInterest} />
-                <BotField label="נישה" value={editingLead.niche} />
-                <BotField label="תקציב חודשי" value={editingLead.monthlyBudget} />
-                <BotField label="מטרה" value={editingLead.goal} />
-                <BotField label="KPI" value={editingLead.kpi} />
-                <BotField label="פלטפורמות נוכחיות" value={editingLead.currentPlatforms} />
-                <BotField label="דדליין" value={editingLead.deadline} />
-                <BotField label="מקבל החלטות" value={editingLead.decisionMaker} />
-                <BotField label="חסמים" value={editingLead.obstacles} />
-                <BotField label="אתר" value={editingLead.website} />
+                <BotField label="סוג ביטוח" value={insuranceTypeLabel(editingLead.insuranceType)} />
+                <BotField label="צורך" value={editingLead.needs} />
+                <BotField label="גיל" value={editingLead.age} />
+                <BotField label="יעד" value={editingLead.destination} />
+                <BotField label="תאריכי נסיעה" value={editingLead.travelDates} />
+                <BotField label="מספר נוסעים" value={editingLead.numTravelers} />
+                <BotField label="מצב רפואי" value={editingLead.medicalConditions} />
+                <BotField label="חברת ביטוח נוכחית" value={editingLead.currentInsurer} />
+                <BotField label="דחיפות" value={editingLead.urgency} />
                 <BotField label="מדינה" value={editingLead.country} />
-                <BotField label="חלון מוצע לשיחה" value={editingLead.suggestedCallWindow} />
+                <BotField label="ימים מועדפים לשיחה" value={editingLead.preferredCallbackDays} />
+                <BotField label="שעות מועדפות לשיחה" value={editingLead.preferredCallbackTime} />
               </dl>
+              {editingLead.sentHarelLink && (
+                <div className="mt-3 inline-flex items-center gap-1.5 bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold px-3 py-1.5 rounded-full">
+                  🔗 נשלח קישור הראל להפקה עצמית
+                </div>
+              )}
               {editingLead.proposeCall && (
                 <div className="mt-3 inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-1.5 rounded-full">
-                  ⭐ הבוט ממליץ לקבוע שיחה{editingLead.suggestedCallWindow ? ` · ${editingLead.suggestedCallWindow}` : ''}
+                  ⭐ הבוט ממליץ לקבוע שיחה{callbackWindow(editingLead) ? ` · ${callbackWindow(editingLead)}` : ''}
                 </div>
               )}
             </div>

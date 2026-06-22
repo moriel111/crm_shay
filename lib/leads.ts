@@ -1,30 +1,31 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { Lead, LeadSource, LeadStatus, Message } from '../types';
+import { insuranceTypeLabel } from '../constants';
 
 // Shape of a row in the shared `leads` table. The first block is written by the
-// WhatsApp bot (see ctr-whatsapp-bot/db/schema.sql); the `crm_*` block is owned
-// by this CRM (see db/crm.sql) so the bot's per-turn upsert never clobbers our
-// manual edits.
+// Shay Moriel WhatsApp insurance bot (see the bot's db/schema.sql); the `crm_*`
+// block is owned by this CRM (see db/crm.sql) so the bot's per-turn upsert never
+// clobbers our manual edits.
 interface LeadRow {
   id: string;
   phone: string;
   lang: string | null;
-  lead_status: string | null; // cold | warm | hot
-  service_interest: string | null; // campaigns | ai_bot | both | unknown
+  lead_status: string | null;          // cold | warm | hot
+  insurance_type: string | null;       // travel | health | life | car | ...
   name: string | null;
-  business_name: string | null;
-  niche: string | null;
+  age: string | null;
+  destination: string | null;          // travel: trip destination
+  travel_dates: string | null;         // travel: trip dates
+  num_travelers: string | null;        // travel: number of travelers + ages
+  medical_conditions: string | null;   // travel/health: pre-existing conditions / pregnancy
+  current_insurer: string | null;
+  needs: string | null;                // what the lead wants to cover
+  urgency: string | null;
   country: string | null;
-  website: string | null;
-  goal: string | null;
-  kpi: string | null;
-  monthly_budget: string | null;
-  current_platforms: string | null;
-  deadline: string | null;
-  decision_maker: string | null;
-  obstacles: string | null;
+  sent_harel_link: boolean | null;     // whether the Harel travel self-service link was sent
   propose_call: boolean | null;
-  suggested_call_window: string | null;
+  preferred_callback_days: string | null;
+  preferred_callback_time: string | null;
   created_at: string;
   // CRM-owned columns:
   crm_status: string | null;
@@ -43,23 +44,16 @@ const TEMP_TO_STATUS: Record<string, LeadStatus> = {
   hot: LeadStatus.QUALIFIED,
 };
 
-// monthly_budget is free text from the conversation ("5000", "₪2k/month"...).
-// Pull the first number out so the pipeline value totals mean something.
-function parseBudget(raw: string | null): number {
-  if (!raw) return 0;
-  const digits = raw.replace(/[,\s]/g, '').match(/\d+(\.\d+)?/);
-  if (!digits) return 0;
-  let n = Number(digits[0]);
-  if (/k/i.test(raw)) n *= 1000;
-  return Number.isFinite(n) ? n : 0;
-}
-
+// Build a short human summary of the bot's findings, shown as the default note
+// when a CRM user hasn't written their own.
 function composeNote(row: LeadRow): string {
   const parts: string[] = [];
-  if (row.service_interest) parts.push(`מתעניין ב: ${row.service_interest}`);
-  if (row.niche) parts.push(`תחום: ${row.niche}`);
-  if (row.goal) parts.push(`מטרה: ${row.goal}`);
-  if (row.monthly_budget) parts.push(`תקציב: ${row.monthly_budget}`);
+  const line = insuranceTypeLabel(row.insurance_type ?? undefined);
+  if (line) parts.push(`סוג ביטוח: ${line}`);
+  if (row.destination) parts.push(`יעד: ${row.destination}`);
+  if (row.travel_dates) parts.push(`תאריכים: ${row.travel_dates}`);
+  if (row.needs) parts.push(`צורך: ${row.needs}`);
+  if (row.urgency) parts.push(`דחיפות: ${row.urgency}`);
   return parts.join(' · ');
 }
 
@@ -67,7 +61,7 @@ export function rowToLead(row: LeadRow): Lead {
   const temperature = (row.lead_status as Lead['temperature']) ?? undefined;
   return {
     id: row.id,
-    name: row.name || row.business_name || `ליד WhatsApp ${row.phone.slice(-4)}`,
+    name: row.name || `ליד WhatsApp ${row.phone.slice(-4)}`,
     email: row.crm_email ?? '',
     phone: row.phone,
     source: LeadSource.WHATSAPP,
@@ -75,25 +69,26 @@ export function rowToLead(row: LeadRow): Lead {
       (row.crm_status as LeadStatus) ||
       (row.lead_status ? TEMP_TO_STATUS[row.lead_status] : undefined) ||
       LeadStatus.NEW,
-    department: row.crm_department ?? '',
+    // Default the insurance line from what the bot detected until a human edits it.
+    department: row.crm_department ?? insuranceTypeLabel(row.insurance_type ?? undefined),
     deleted: row.crm_deleted ?? false,
     createdAt: row.created_at,
     note: row.crm_note ?? composeNote(row),
-    value: row.crm_value ?? parseBudget(row.monthly_budget),
-    businessName: row.business_name ?? undefined,
-    niche: row.niche ?? undefined,
-    serviceInterest: row.service_interest ?? undefined,
-    monthlyBudget: row.monthly_budget ?? undefined,
-    temperature,
-    website: row.website ?? undefined,
-    goal: row.goal ?? undefined,
-    kpi: row.kpi ?? undefined,
-    currentPlatforms: row.current_platforms ?? undefined,
-    deadline: row.deadline ?? undefined,
-    decisionMaker: row.decision_maker ?? undefined,
-    obstacles: row.obstacles ?? undefined,
+    value: row.crm_value ?? undefined,
+    insuranceType: row.insurance_type ?? undefined,
+    age: row.age ?? undefined,
+    destination: row.destination ?? undefined,
+    travelDates: row.travel_dates ?? undefined,
+    numTravelers: row.num_travelers ?? undefined,
+    medicalConditions: row.medical_conditions ?? undefined,
+    currentInsurer: row.current_insurer ?? undefined,
+    needs: row.needs ?? undefined,
+    urgency: row.urgency ?? undefined,
+    sentHarelLink: row.sent_harel_link ?? undefined,
     proposeCall: row.propose_call ?? undefined,
-    suggestedCallWindow: row.suggested_call_window ?? undefined,
+    preferredCallbackDays: row.preferred_callback_days ?? undefined,
+    preferredCallbackTime: row.preferred_callback_time ?? undefined,
+    temperature,
     country: row.country ?? undefined,
     lang: row.lang ?? undefined,
   };

@@ -97,7 +97,9 @@ export const Calendar: React.FC<{ leads: Lead[] }> = ({ leads }) => {
                 className="flex items-center gap-2 bg-white border border-emerald-200 hover:border-emerald-400 rounded-xl px-3 py-2 text-sm transition-colors"
               >
                 <span className="font-bold text-slate-800">{l.name}</span>
-                {l.suggestedCallWindow && <span className="text-xs text-slate-400">{l.suggestedCallWindow}</span>}
+                {[l.preferredCallbackDays, l.preferredCallbackTime].filter(Boolean).length > 0 && (
+                  <span className="text-xs text-slate-400">{[l.preferredCallbackDays, l.preferredCallbackTime].filter(Boolean).join(' ')}</span>
+                )}
                 <span className="text-emerald-600 font-bold">קבע +</span>
               </button>
             ))}
@@ -242,7 +244,7 @@ const BookingModal: React.FC<{
             >
               <option value="">— ידני / ללא ליד —</option>
               {leads.map((l) => (
-                <option key={l.id} value={l.id}>{l.name}{l.businessName ? ` (${l.businessName})` : ''}</option>
+                <option key={l.id} value={l.id}>{l.name}{l.department ? ` (${l.department})` : ''}</option>
               ))}
             </select>
           </div>

@@ -1,4 +1,4 @@
-# העלאת OmniLead CRM ל-Render (מאובטח)
+# העלאת שי מוריאל סוכנות לביטוח CRM ל-Render (מאובטח)
 
 ה-CRM קורא ל-Supabase **רק עם המפתח הציבורי (anon)**, וכל הגישה לנתונים נעולה
 מאחורי התחברות (Supabase Auth). הבוט ממשיך לעבוד כרגיל — הוא משתמש ב-service_role
@@ -9,14 +9,19 @@ key בשרת, שעוקף את ה-RLS.
 1. `db/crm.sql`
 2. `db/meetings.sql`
 
-## 2. Supabase — אבטחת ההתחברות  ⚠️ חובה
+## 2. כיבוי עקיפת ההתחברות  ⚠️ חובה לפני פרודקשן
+בזמן הפיתוח מסך ההתחברות עוקף ע"י `VITE_DISABLE_AUTH=true` ב-`.env.local`.
+**לפני העלייה לאוויר — הסר את המשתנה הזה (או הגדר ל-false)** כדי שהמערכת תחזור
+להיות נעולה מאחורי התחברות. אל תגדיר `VITE_DISABLE_AUTH` במשתני הסביבה ב-Render.
+
+## 3. Supabase — אבטחת ההתחברות  ⚠️ חובה
 1. **Authentication → Providers → Email** → ודא שהוא מופעל.
 2. **Authentication → Sign In / Providers (או Settings)** → **כבה הרשמה ציבורית**
    ("Allow new users to sign up" = OFF). אחרת כל אחד יוכל לפתוח חשבון ולהיכנס.
 3. **Authentication → Users → Add user** → צור את המשתמש/ים שלך ידנית (אימייל + סיסמה).
 
 ## 3. Render — Static Site
-צור **Static Site** חדש מהריפו `github.com/ronavidor70/crm`:
+צור **Static Site** חדש מהריפו של ה-CRM הזה (ראה אזהרה למטה — אל תשתמש בריפו של CTR):
 - **Build Command:** `npm install && npm run build`
 - **Publish Directory:** `dist`
 - **Environment Variables:**

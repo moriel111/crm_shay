@@ -10,12 +10,9 @@ export enum LeadStatus {
 
 export enum LeadSource {
   WHATSAPP = 'WhatsApp',
-  FACEBOOK = 'Facebook',
-  TIKTOK = 'TikTok',
-  LINKEDIN = 'LinkedIn',
-  WORDPRESS = 'WordPress',
-  WIX = 'Wix',
-  HTML = 'אתר חיצוני'
+  PHONE = 'טלפון',
+  WEBSITE = 'אתר',
+  REFERRAL = 'הפניה'
 }
 
 export interface Lead {
@@ -25,26 +22,26 @@ export interface Lead {
   phone: string;
   source: LeadSource;
   status: LeadStatus;
-  department: string;
+  department: string; // CRM-assigned insurance line (crm_department) — labelled "סוג ביטוח" in the UI
   createdAt: string;
   note?: string;
   value?: number;
   deleted?: boolean; // soft-delete flag (crm_deleted) — hidden from main lists
   // Enriched fields populated for WhatsApp bot leads (from the shared Supabase).
-  businessName?: string;
-  niche?: string;
-  serviceInterest?: string;
-  monthlyBudget?: string;
-  temperature?: 'cold' | 'warm' | 'hot';
-  website?: string;
-  goal?: string;
-  kpi?: string;
-  currentPlatforms?: string;
-  deadline?: string;
-  decisionMaker?: string;
-  obstacles?: string;
+  insuranceType?: string;       // travel | health | life | car | home | business | pension | mortgage | long_term_care | accident | other
+  age?: string;
+  destination?: string;         // travel: trip destination
+  travelDates?: string;         // travel: trip dates
+  numTravelers?: string;        // travel: number of travelers + ages
+  medicalConditions?: string;   // travel/health: pre-existing conditions / pregnancy
+  currentInsurer?: string;
+  needs?: string;               // what the lead wants to cover
+  urgency?: string;
+  sentHarelLink?: boolean;      // whether the Harel travel self-service link was sent
   proposeCall?: boolean;
-  suggestedCallWindow?: string;
+  preferredCallbackDays?: string; // days the lead is available for a callback
+  preferredCallbackTime?: string; // time range the lead is available for a callback
+  temperature?: 'cold' | 'warm' | 'hot';
   country?: string;
   lang?: string;
 }

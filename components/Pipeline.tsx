@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Lead, LeadStatus } from '../types';
-import { SOURCE_ICONS } from '../constants';
+import { SOURCE_ICONS, insuranceTypeLabel } from '../constants';
 import { TemperatureBadge } from './TemperatureBadge';
 
 interface PipelineProps {
@@ -50,8 +50,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ leads, onUpdateStatus }) => 
                   </div>
                   <div className="space-y-1 mb-3">
                     {lead.temperature && <TemperatureBadge temperature={lead.temperature} />}
-                    <p className="text-[10px] text-slate-400 font-medium">₪{lead.value?.toLocaleString() || 0}</p>
-                    <p className="text-[10px] text-slate-500 truncate">{lead.businessName || lead.email}</p>
+                    <p className="text-[10px] text-slate-500 truncate">{insuranceTypeLabel(lead.insuranceType) || lead.department || lead.phone}</p>
                   </div>
                   <div className="flex items-center justify-between pt-3 border-t border-slate-50">
                     <div className="flex -space-x-1 rtl:space-x-reverse">

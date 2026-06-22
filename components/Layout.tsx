@@ -29,8 +29,8 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
       {/* Sidebar */}
       <aside className="w-64 bg-slate-900 text-white flex flex-col hidden md:flex">
         <div className="p-6">
-          <h1 className="text-2xl font-bold tracking-tight text-blue-400">ctr media crm</h1>
-          <p className="text-xs text-slate-400 mt-1">ניהול לידים חכם</p>
+          <h1 className="text-2xl font-bold tracking-tight text-blue-400">שי מוריאל סוכנות לביטוח</h1>
+          <p className="text-xs text-slate-400 mt-1">CRM · ניהול לידים מהבוט</p>
         </div>
         
         <nav className="flex-1 mt-6 px-4 space-y-2">

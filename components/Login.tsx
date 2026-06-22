@@ -24,8 +24,8 @@ export const Login: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-blue-600">OmniLead CRM</h1>
-          <p className="text-sm text-slate-400 mt-1">ניהול לידים חכם</p>
+          <h1 className="text-3xl font-bold text-blue-600">שי מוריאל סוכנות לביטוח</h1>
+          <p className="text-sm text-slate-400 mt-1">CRM · ניהול לידים מהבוט</p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
