@@ -9,12 +9,7 @@ key בשרת, שעוקף את ה-RLS.
 1. `db/crm.sql`
 2. `db/meetings.sql`
 
-## 2. כיבוי עקיפת ההתחברות  ⚠️ חובה לפני פרודקשן
-בזמן הפיתוח מסך ההתחברות עוקף ע"י `VITE_DISABLE_AUTH=true` ב-`.env.local`.
-**לפני העלייה לאוויר — הסר את המשתנה הזה (או הגדר ל-false)** כדי שהמערכת תחזור
-להיות נעולה מאחורי התחברות. אל תגדיר `VITE_DISABLE_AUTH` במשתני הסביבה ב-Render.
-
-## 3. Supabase — אבטחת ההתחברות  ⚠️ חובה
+## 2. Supabase — אבטחת ההתחברות  ⚠️ חובה
 1. **Authentication → Providers → Email** → ודא שהוא מופעל.
 2. **Authentication → Sign In / Providers (או Settings)** → **כבה הרשמה ציבורית**
    ("Allow new users to sign up" = OFF). אחרת כל אחד יוכל לפתוח חשבון ולהיכנס.
