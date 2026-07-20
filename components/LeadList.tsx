@@ -36,6 +36,8 @@ export const LeadList: React.FC<LeadListProps> = ({
   const [newDepartment, setNewDepartment] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'new' | 'inProgress' | 'deleted'>('all');
   const [tempFilter, setTempFilter] = useState<'all' | 'hot' | 'warm' | 'cold'>('all');
+  // null = default sort (hottest first, then newest); 'desc' = newest on top; 'asc' = oldest on top.
+  const [dateSort, setDateSort] = useState<'desc' | 'asc' | null>(null);
   const [departmentMessage, setDepartmentMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
   const [leadForm, setLeadForm] = useState({
@@ -81,8 +83,13 @@ export const LeadList: React.FC<LeadListProps> = ({
       return true;
     })
     .filter((lead) => (tempFilter === 'all' ? true : lead.temperature === tempFilter))
-    // Hottest leads first, then by most recent.
     .sort((a, b) => {
+      // When the date column header is toggled, sort purely by date.
+      if (dateSort) {
+        const diff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        return dateSort === 'asc' ? diff : -diff;
+      }
+      // Default: hottest leads first, then by most recent.
       const t = (TEMP_ORDER[a.temperature ?? ''] ?? 9) - (TEMP_ORDER[b.temperature ?? ''] ?? 9);
       if (t !== 0) return t;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -274,7 +281,21 @@ export const LeadList: React.FC<LeadListProps> = ({
               <th className="px-6 py-4 font-semibold">סוג ביטוח</th>
               <th className="px-6 py-4 font-semibold">מקור</th>
               <th className="px-6 py-4 font-semibold">סטטוס</th>
-              <th className="px-6 py-4 font-semibold">תאריך הצטרפות</th>
+              <th className="px-6 py-4 font-semibold">
+                <button
+                  onClick={() => setDateSort((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+                  title="מיין לפי תאריך"
+                  className={`inline-flex items-center gap-1 transition-colors ${
+                    dateSort ? 'text-blue-600' : 'hover:text-slate-600'
+                  }`}
+                >
+                  תאריך הצטרפות
+                  <span className="flex flex-col leading-[0.6] text-[9px]">
+                    <span className={dateSort === 'asc' ? 'text-blue-600' : 'text-slate-300'}>▲</span>
+                    <span className={dateSort === 'desc' ? 'text-blue-600' : 'text-slate-300'}>▼</span>
+                  </span>
+                </button>
+              </th>
               <th className="px-6 py-4 font-semibold">פעולות</th>
             </tr>
           </thead>
