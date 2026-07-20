@@ -409,7 +409,7 @@ export const LeadList: React.FC<LeadListProps> = ({
     </div>
     {editingLead && (
       <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-        <div className="bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-xl border border-slate-200">
+        <div className="bg-white w-full max-w-6xl max-h-[92vh] overflow-y-auto rounded-2xl shadow-xl border border-slate-200">
           <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
             <div className="flex items-center gap-3 min-w-0">
               <h3 className="text-lg font-bold text-slate-800 truncate">{editingLead.name}</h3>

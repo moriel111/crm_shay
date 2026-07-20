@@ -24,7 +24,7 @@ export const ConversationPanel: React.FC<{ phone: string }> = ({ phone }) => {
   }
 
   return (
-    <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+    <div className="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
       {messages.map((m) => {
         const fromLead = m.role === 'user';
         return (
