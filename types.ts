@@ -44,6 +44,9 @@ export interface Lead {
   temperature?: 'cold' | 'warm' | 'hot';
   country?: string;
   lang?: string;
+  // Human handoff: when true a live agent is handling this chat and the bot stays silent.
+  botPaused?: boolean;
+  updatedAt?: string; // last activity — used to sort the agent inbox
 }
 
 export interface Message {

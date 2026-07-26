@@ -26,7 +26,9 @@ interface LeadRow {
   propose_call: boolean | null;
   preferred_callback_days: string | null;
   preferred_callback_time: string | null;
+  bot_paused: boolean | null;      // human handoff: bot stays silent for this phone
   created_at: string;
+  updated_at: string | null;       // last activity — used to sort the agent inbox
   // CRM-owned columns:
   crm_status: string | null;
   crm_department: string | null;
@@ -91,6 +93,8 @@ export function rowToLead(row: LeadRow): Lead {
     temperature,
     country: row.country ?? undefined,
     lang: row.lang ?? undefined,
+    botPaused: row.bot_paused ?? false,
+    updatedAt: row.updated_at ?? row.created_at,
   };
 }
 
@@ -163,6 +167,34 @@ export function subscribeToLeads(onChange: () => void): () => void {
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'leads' },
+      () => onChange()
+    )
+    .subscribe();
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}
+
+// Human handoff: pause/resume the bot for a single lead. When paused the bot
+// stays silent for this phone while a live agent handles the conversation.
+export async function setBotPaused(id: string, paused: boolean): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('leads')
+    .update({ bot_paused: paused, updated_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) console.error('[leads] setBotPaused error:', error.message);
+}
+
+// Live conversation: re-runs `onChange` whenever a new message arrives for `phone`
+// (either from the customer via the bot's webhook, or an agent reply we insert).
+export function subscribeToMessages(phone: string, onChange: () => void): () => void {
+  if (!supabase || !isSupabaseConfigured) return () => {};
+  const channel = supabase
+    .channel(`crm-messages-${phone}`)
+    .on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'messages', filter: `phone=eq.${phone}` },
       () => onChange()
     )
     .subscribe();

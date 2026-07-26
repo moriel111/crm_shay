@@ -5,14 +5,15 @@ import { Dashboard } from './components/Dashboard';
 import { LeadList } from './components/LeadList';
 import { Pipeline } from './components/Pipeline';
 import { Calendar } from './components/Calendar';
+import { AgentInbox } from './components/AgentInbox';
 import { Lead, LeadStatus } from './types';
 import { isSupabaseConfigured } from './lib/supabase';
-import { fetchLeads, persistLeadUpdate, subscribeToLeads, hardDeleteLead } from './lib/leads';
+import { fetchLeads, persistLeadUpdate, subscribeToLeads, hardDeleteLead, setBotPaused } from './lib/leads';
 import { MOCK_LEADS } from './lib/mockData';
 import { INSURANCE_LINES } from './constants';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'leads' | 'pipeline' | 'calendar'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'leads' | 'pipeline' | 'calendar' | 'inbox'>('dashboard');
   // When Supabase is wired up we start empty and load real leads; otherwise we
   // fall back to local mock data so the UI still works in dev.
   const [leads, setLeads] = useState<Lead[]>(isSupabaseConfigured ? [] : MOCK_LEADS);
@@ -48,6 +49,12 @@ export default function App() {
     persistLeadUpdate(leadId, updates);
   };
 
+  // Human handoff: pause/resume the bot for a single lead (agent takes control).
+  const updateBotPaused = (leadId: string, paused: boolean) => {
+    setLeads(prev => prev.map(l => l.id === leadId ? { ...l, botPaused: paused } : l));
+    setBotPaused(leadId, paused);
+  };
+
   // Permanent removal — drops the row from Supabase and from local state.
   const permanentlyDeleteLead = (leadId: string) => {
     setLeads(prev => prev.filter(l => l.id !== leadId));
@@ -80,6 +87,7 @@ export default function App() {
       )}
       {activeTab === 'pipeline' && <Pipeline leads={leads} onUpdateStatus={updateLeadStatus} />}
       {activeTab === 'calendar' && <Calendar leads={leads} />}
+      {activeTab === 'inbox' && <AgentInbox leads={leads} onSetBotPaused={updateBotPaused} />}
     </Layout>
   );
 }
