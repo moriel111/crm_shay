@@ -4,6 +4,8 @@ import { insuranceTypeLabel } from '../constants';
 import { TemperatureBadge } from './TemperatureBadge';
 import { fetchMessages, subscribeToMessages } from '../lib/leads';
 import { sendAgentMessage } from '../lib/agent';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { aiAssist, AiAction } from '../lib/ai-assist';
 
 interface AgentInboxProps {
   leads: Lead[];
@@ -115,6 +117,57 @@ const Conversation: React.FC<{ lead: Lead; onSetBotPaused: (id: string, paused: 
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
+  // AI assistant state.
+  const [aiText, setAiText] = useState('');
+  const [aiMode, setAiMode] = useState<'suggest' | 'summary'>('suggest');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+
+  // Instant, client-side insight chips (no AI call).
+  const insights = useMemo(() => {
+    const chips: { label: string; tone: 'hot' | 'warn' | 'ok' }[] = [];
+    if (lead.temperature === 'hot') chips.push({ label: 'ליד חם', tone: 'hot' });
+    else if (lead.temperature === 'warm') chips.push({ label: 'ליד חמים', tone: 'warn' });
+    const missing: string[] = [];
+    if (lead.insuranceType === 'travel') {
+      if (!lead.destination) missing.push('יעד');
+      if (!lead.travelDates) missing.push('תאריכים');
+      if (!lead.numTravelers) missing.push('מספר נוסעים');
+    }
+    if (!lead.insuranceType && !lead.needs) missing.push('סוג ביטוח');
+    if (missing.length) chips.push({ label: `חסר: ${missing.join(', ')}`, tone: 'warn' });
+    if (lead.proposeCall) chips.push({ label: 'מומלץ: לתאם שיחה', tone: 'ok' });
+    return chips;
+  }, [lead]);
+
+  const generateAi = async (action: AiAction) => {
+    if (!isSupabaseConfigured) return;
+    setAiLoading(true);
+    setAiError('');
+    const input =
+      action === 'rephrase' || action === 'shorten' ? draft.trim() || aiText : undefined;
+    const res = await aiAssist(action, lead.phone, input);
+    setAiLoading(false);
+    if (!res.ok) {
+      setAiError(
+        res.error === 'not-configured'
+          ? 'עוזר ה-AI זמין רק כשמחוברים ל-Supabase (הפעל את פונקציית ai-assist).'
+          : 'שגיאה בעוזר ה-AI — נסה שוב.'
+      );
+      return;
+    }
+    setAiText(res.text ?? '');
+    setAiMode(action === 'summarize' ? 'summary' : 'suggest');
+  };
+
+  // Auto-suggest a reply when the conversation opens.
+  useEffect(() => {
+    setAiText('');
+    setAiMode('suggest');
+    setAiError('');
+    if (isSupabaseConfigured) generateAi('suggest');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lead.phone]);
 
   const load = () => {
     fetchMessages(lead.phone)
@@ -241,6 +294,83 @@ const Conversation: React.FC<{ lead: Lead; onSetBotPaused: (id: string, paused: 
             );
           })
         )}
+      </div>
+
+      {/* AI assistant */}
+      <div className="border-t border-slate-100 px-3 pt-3">
+        {insights.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-2">
+            {insights.map((c, i) => (
+              <span
+                key={i}
+                className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                  c.tone === 'hot'
+                    ? 'bg-red-100 text-red-700'
+                    : c.tone === 'ok'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-amber-100 text-amber-700'
+                }`}
+              >
+                {c.label}
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-bold text-blue-700">
+              ✨ {aiMode === 'summary' ? 'סיכום שיחה' : 'הצעת תשובה מה-AI'}
+            </span>
+            <button
+              onClick={() => generateAi(aiMode === 'summary' ? 'summarize' : 'suggest')}
+              disabled={aiLoading}
+              className="text-[11px] text-blue-600 hover:underline disabled:opacity-50"
+            >
+              רענן
+            </button>
+          </div>
+          {aiLoading ? (
+            <p className="text-xs text-slate-400 py-2">חושב…</p>
+          ) : aiError ? (
+            <p className="text-xs text-red-500 py-1">{aiError}</p>
+          ) : (
+            <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+              {aiText || 'לחץ "רענן" כדי לקבל הצעת תשובה מה-AI.'}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {aiMode !== 'summary' && (
+              <button
+                onClick={() => { if (aiText) setDraft(aiText); }}
+                disabled={!aiText || aiLoading}
+                className="text-[11px] font-bold bg-blue-600 text-white px-2.5 py-1 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+              >
+                הכנס לתיבה
+              </button>
+            )}
+            <button
+              onClick={() => generateAi('rephrase')}
+              disabled={aiLoading}
+              className="text-[11px] font-medium border border-slate-300 bg-white/70 px-2.5 py-1 rounded-lg hover:bg-white disabled:opacity-50"
+            >
+              נסח מחדש
+            </button>
+            <button
+              onClick={() => generateAi('shorten')}
+              disabled={aiLoading}
+              className="text-[11px] font-medium border border-slate-300 bg-white/70 px-2.5 py-1 rounded-lg hover:bg-white disabled:opacity-50"
+            >
+              קצר יותר
+            </button>
+            <button
+              onClick={() => generateAi(aiMode === 'summary' ? 'suggest' : 'summarize')}
+              disabled={aiLoading}
+              className="text-[11px] font-medium border border-slate-300 bg-white/70 px-2.5 py-1 rounded-lg hover:bg-white disabled:opacity-50"
+            >
+              {aiMode === 'summary' ? 'חזרה להצעה' : 'סכם שיחה'}
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Composer */}
