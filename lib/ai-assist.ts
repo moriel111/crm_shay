@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 
-export type AiAction = 'suggest' | 'rephrase' | 'shorten' | 'summarize';
+export type AiAction = 'suggest' | 'rephrase' | 'shorten' | 'summarize' | 'insights';
 
 // Calls the `ai-assist` Edge Function (holds the Anthropic key server-side).
 // The function reads the lead + conversation itself; the client only passes the

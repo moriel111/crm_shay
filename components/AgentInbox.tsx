@@ -119,7 +119,7 @@ const Conversation: React.FC<{ lead: Lead; onSetBotPaused: (id: string, paused: 
   const scrollRef = useRef<HTMLDivElement>(null);
   // AI assistant state.
   const [aiText, setAiText] = useState('');
-  const [aiMode, setAiMode] = useState<'suggest' | 'summary'>('suggest');
+  const [aiMode, setAiMode] = useState<'suggest' | 'summary' | 'insights'>('suggest');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
 
@@ -157,7 +157,7 @@ const Conversation: React.FC<{ lead: Lead; onSetBotPaused: (id: string, paused: 
       return;
     }
     setAiText(res.text ?? '');
-    setAiMode(action === 'summarize' ? 'summary' : 'suggest');
+    setAiMode(action === 'summarize' ? 'summary' : action === 'insights' ? 'insights' : 'suggest');
   };
 
   // Auto-suggest a reply when the conversation opens.
@@ -319,10 +319,10 @@ const Conversation: React.FC<{ lead: Lead; onSetBotPaused: (id: string, paused: 
         <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-blue-700">
-              ✨ {aiMode === 'summary' ? 'סיכום שיחה' : 'הצעת תשובה מה-AI'}
+              ✨ {aiMode === 'summary' ? 'סיכום שיחה' : aiMode === 'insights' ? 'תובנות מכירה' : 'הצעת תשובה מה-AI'}
             </span>
             <button
-              onClick={() => generateAi(aiMode === 'summary' ? 'summarize' : 'suggest')}
+              onClick={() => generateAi(aiMode === 'summary' ? 'summarize' : aiMode === 'insights' ? 'insights' : 'suggest')}
               disabled={aiLoading}
               className="text-[11px] text-blue-600 hover:underline disabled:opacity-50"
             >
@@ -339,36 +339,58 @@ const Conversation: React.FC<{ lead: Lead; onSetBotPaused: (id: string, paused: 
             </p>
           )}
           <div className="flex flex-wrap gap-1.5 mt-2">
-            {aiMode !== 'summary' && (
+            {aiMode === 'suggest' && (
+              <>
+                <button
+                  onClick={() => { if (aiText) setDraft(aiText); }}
+                  disabled={!aiText || aiLoading}
+                  className="text-[11px] font-bold bg-blue-600 text-white px-2.5 py-1 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                >
+                  הכנס לתיבה
+                </button>
+                <button
+                  onClick={() => generateAi('rephrase')}
+                  disabled={aiLoading}
+                  className="text-[11px] font-medium border border-slate-300 bg-white/70 px-2.5 py-1 rounded-lg hover:bg-white disabled:opacity-50"
+                >
+                  נסח מחדש
+                </button>
+                <button
+                  onClick={() => generateAi('shorten')}
+                  disabled={aiLoading}
+                  className="text-[11px] font-medium border border-slate-300 bg-white/70 px-2.5 py-1 rounded-lg hover:bg-white disabled:opacity-50"
+                >
+                  קצר יותר
+                </button>
+              </>
+            )}
+            {aiMode !== 'suggest' && (
               <button
-                onClick={() => { if (aiText) setDraft(aiText); }}
-                disabled={!aiText || aiLoading}
-                className="text-[11px] font-bold bg-blue-600 text-white px-2.5 py-1 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                onClick={() => generateAi('suggest')}
+                disabled={aiLoading}
+                className="text-[11px] font-medium border border-slate-300 bg-white/70 px-2.5 py-1 rounded-lg hover:bg-white disabled:opacity-50"
               >
-                הכנס לתיבה
+                הצעת תשובה
               </button>
             )}
-            <button
-              onClick={() => generateAi('rephrase')}
-              disabled={aiLoading}
-              className="text-[11px] font-medium border border-slate-300 bg-white/70 px-2.5 py-1 rounded-lg hover:bg-white disabled:opacity-50"
-            >
-              נסח מחדש
-            </button>
-            <button
-              onClick={() => generateAi('shorten')}
-              disabled={aiLoading}
-              className="text-[11px] font-medium border border-slate-300 bg-white/70 px-2.5 py-1 rounded-lg hover:bg-white disabled:opacity-50"
-            >
-              קצר יותר
-            </button>
-            <button
-              onClick={() => generateAi(aiMode === 'summary' ? 'suggest' : 'summarize')}
-              disabled={aiLoading}
-              className="text-[11px] font-medium border border-slate-300 bg-white/70 px-2.5 py-1 rounded-lg hover:bg-white disabled:opacity-50"
-            >
-              {aiMode === 'summary' ? 'חזרה להצעה' : 'סכם שיחה'}
-            </button>
+            {aiMode !== 'insights' && (
+              <button
+                onClick={() => generateAi('insights')}
+                disabled={aiLoading}
+                className="text-[11px] font-bold border border-blue-300 text-blue-700 bg-white/70 px-2.5 py-1 rounded-lg hover:bg-white disabled:opacity-50"
+              >
+                תובנות מכירה
+              </button>
+            )}
+            {aiMode !== 'summary' && (
+              <button
+                onClick={() => generateAi('summarize')}
+                disabled={aiLoading}
+                className="text-[11px] font-medium border border-slate-300 bg-white/70 px-2.5 py-1 rounded-lg hover:bg-white disabled:opacity-50"
+              >
+                סכם שיחה
+              </button>
+            )}
           </div>
         </div>
       </div>
