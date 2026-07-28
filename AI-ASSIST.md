@@ -7,8 +7,9 @@
 
 ## איך זה עובד (אבטחה)
 מפתח ה-AI **לא נחשף בדפדפן**. הבקשה עוברת ל-Supabase Edge Function `ai-assist`,
-שמאמתת שהמשתמש מחובר, קוראת בעצמה את הליד + השיחה מ-Supabase, קוראת ל-Claude
-(`claude-opus-5`), ומחזירה את הטקסט. הנציג תמיד בשליטה — ה-AI רק מציע.
+שמאמתת שהמשתמש מחובר, קוראת בעצמה את הליד + השיחה מ-Supabase, קוראת ל-**OpenAI**
+(`gpt-5.5`, עם fallback ל-`gpt-4o` — בדיוק כמו הבוט), ומחזירה את הטקסט. הנציג תמיד
+בשליטה — ה-AI רק מציע.
 
 ## הקמה (2 צעדים)
 
@@ -21,10 +22,9 @@ supabase functions deploy ai-assist
 
 ### 2. הגדר את מפתח ה-AI כסוד
 Supabase → Edge Functions → **Secrets** → הוסף:
-- `ANTHROPIC_API_KEY` = מפתח ה-API של Anthropic (console.anthropic.com)
+- `OPENAI_API_KEY` = **אותו מפתח של הבוט** (העתק מ-`.env` של הבוט, השורה `OPENAI_API_KEY=`)
+- (אופציונלי) `OPENAI_MODEL` = `gpt-5.5` — לשליטה במודל
 
 `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` מסופקים אוטומטית.
-
-## החלפת ספק / מודל
-הקוד משתמש ב-Claude (`claude-opus-5`, effort `low` — מהיר וזול). ניתן לשנות מודל
-בקובץ הפונקציה, או להסב ל-OpenAI (אותו מפתח של הבוט) — עריכה קצרה בקובץ אחד.
+שים לב: ה-Edge Function רץ ב-Supabase, לא ב-Render — לכן צריך עותק של המפתח כסוד
+כאן, גם אם הבוט כבר מחזיק אותו ב-env שלו ב-Render.

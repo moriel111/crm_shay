@@ -1,14 +1,14 @@
 // Supabase Edge Function: ai-assist
 // AI helper for sales reps in the agent inbox — suggests replies, rephrases,
-// shortens, and summarizes the WhatsApp conversation. Keeps the Anthropic key
-// server-side; only logged-in CRM users can call it.
+// shortens, and summarizes the WhatsApp conversation. Uses OpenAI (same provider
+// and key as the bot). Keeps the key server-side; only logged-in CRM users can call it.
 //
 // Deploy:   supabase functions deploy ai-assist
-// Secrets:  supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
+// Secrets:  supabase secrets set OPENAI_API_KEY=sk-...  [OPENAI_MODEL=gpt-5.5]
 //           (SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY are injected.)
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import Anthropic from 'https://esm.sh/@anthropic-ai/sdk@0.68.0';
+import OpenAI from 'https://esm.sh/openai@4.104.0';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -19,9 +19,12 @@ const corsHeaders = {
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
+const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY')!;
 
-const anthropic = new Anthropic({ apiKey: ANTHROPIC_API_KEY });
+const openai = new OpenAI({ apiKey: OPENAI_API_KEY });
+
+// Same model strategy as the bot: primary first, gpt-4o as a safety fallback.
+const MODELS = [...new Set([Deno.env.get('OPENAI_MODEL') || 'gpt-5.5', 'gpt-5.5', 'gpt-4o'])];
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -40,7 +43,7 @@ const SYSTEM = `אתה עוזר AI לנציגי שירות ומכירות בסו
 הבוט/הנציג הוא "נציג פניות ראשוני": מזהה איזה ביטוח הלקוח צריך, אוסף פרטים בהדרגה,
 לא נותן מחירים או הצעות מחיר, ומתאם שיחה חוזרת עם נציג אנושי (שואל אילו ימים ושעות נוחים).
 לביטוח נסיעות לחו״ל אפשר להפנות את הלקוח לקישור ההפקה העצמית של הראל.
-כללים: אל תמציא עובדות, מחירים או כיסויים. כתוב בעברית טבעית. אל תכלול תגיות XML פנימיות בתשובה.`;
+כללים: אל תמציא עובדות, מחירים או כיסויים. כתוב בעברית טבעית.`;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -101,20 +104,26 @@ Deno.serve(async (req) => {
 
     const userPrompt = `פרטי הליד:\n${leadCtx}\n\nהשיחה עד כה:\n${convo}\n\nמשימה: ${task}`;
 
-    // 5) Ask Claude.
-    const msg = await anthropic.messages.create({
-      model: 'claude-opus-5',
-      max_tokens: 1024,
-      system: SYSTEM,
-      output_config: { effort: 'low' },
-      messages: [{ role: 'user', content: userPrompt }],
-    });
-
-    const text = (msg.content ?? [])
-      .filter((b: { type: string }) => b.type === 'text')
-      .map((b: { text?: string }) => b.text ?? '')
-      .join('')
-      .trim();
+    // 5) Ask OpenAI — try the primary model, fall back if it fails (like the bot).
+    let text = '';
+    let lastErr: unknown = null;
+    for (const model of MODELS) {
+      try {
+        const r = await openai.chat.completions.create({
+          model,
+          messages: [
+            { role: 'system', content: SYSTEM },
+            { role: 'user', content: userPrompt },
+          ],
+        });
+        text = (r.choices?.[0]?.message?.content ?? '').trim();
+        break;
+      } catch (e) {
+        lastErr = e;
+        console.warn(`[ai-assist] model "${model}" failed:`, (e as Error)?.message ?? e);
+      }
+    }
+    if (!text && lastErr) throw lastErr;
 
     return json({ ok: true, text });
   } catch (e) {
