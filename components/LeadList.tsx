@@ -36,8 +36,9 @@ export const LeadList: React.FC<LeadListProps> = ({
   const [newDepartment, setNewDepartment] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'new' | 'inProgress' | 'deleted'>('all');
   const [tempFilter, setTempFilter] = useState<'all' | 'hot' | 'warm' | 'cold'>('all');
-  // null = default sort (hottest first, then newest); 'desc' = newest on top; 'asc' = oldest on top.
-  const [dateSort, setDateSort] = useState<'desc' | 'asc' | null>(null);
+  // Default to newest-on-top so the freshest leads are always at the top when an
+  // agent opens the CRM. 'desc' = newest first; 'asc' = oldest first.
+  const [dateSort, setDateSort] = useState<'desc' | 'asc' | null>('desc');
   const [departmentMessage, setDepartmentMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
   const [leadForm, setLeadForm] = useState({
